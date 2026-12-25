@@ -2,18 +2,20 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="color-scheme" content="dark" />
   <title>STRATOS VANGUARD - 2D Vertical STG</title>
   
 <script type="module">
-import init, * as bindings from './open1-834b73cbcf545932.js';
+import init, * as bindings from './open1-81256dffea08aed1.js';
 
 window.wasmBindings = bindings;
 
 let wasm;
 try {
 
-    wasm = await init({ module_or_path: './open1-95633ac31efaac29_bg.wasm' });
+    wasm = await init({ module_or_path: './open1-93fb381fa95bc133_bg.wasm' });
 } catch (error) {
     dispatchEvent(new CustomEvent("TrunkApplicationStartupFailed", {detail: {error}}));
     throw error;
@@ -24,6 +26,12 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
 
 </script>
   <style>
+    :root {
+      color-scheme: dark;
+      --logical-w: 1215px;
+      --logical-h: 2160px;
+    }
+
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
@@ -31,6 +39,8 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
     }
 
     html, body {
+      position: fixed;
+      inset: 0;
       margin: 0;
       padding: 0;
       width: 100%;
@@ -38,44 +48,58 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
       overflow: hidden;
       background: #000000;
       color: #f0f6ff;
+      overscroll-behavior: none;
       font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
       text-rendering: geometricPrecision;
     }
 
-    /* 9:16 固定レターボックス・ルートコンテナ（フレキシブル廃止・JSでscale制御） */
+    @supports (height: 100dvh) {
+      html, body {
+        width: 100dvw;
+        height: 100dvh;
+      }
+    }
+
+    /* 9:16 固定レターボックス・ルートコンテナ（Safe Area & JSスナップ配置） */
     #app-root {
       position: fixed;
       inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      padding:
+        env(safe-area-inset-top, 0px)
+        env(safe-area-inset-right, 0px)
+        env(safe-area-inset-bottom, 0px)
+        env(safe-area-inset-left, 0px);
       background: #000000;
       overflow: hidden;
+      contain: layout paint size;
     }
 
     #viewport {
-      position: relative;
-      width: 540px;
-      height: 960px;
-      flex: 0 0 540px;
-      transform-origin: center center;
-      transform: scale(1);
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: var(--logical-w);
+      height: var(--logical-h);
+      transform-origin: top left;
+      transform: translate3d(0, 0, 0) scale(1);
       background: #040814;
       overflow: hidden;
-      box-shadow: 0 0 40px rgba(0, 180, 255, 0.16);
-      font-size: 20px;
-      backface-visibility: hidden;
+      box-shadow: 0 0 64px rgba(0, 180, 255, 0.16);
+      font-size: 44px;
+      will-change: transform;
+      contain: layout style paint;
     }
 
     #game-canvas {
       position: absolute;
       inset: 0;
-      width: 540px;
-      height: 960px;
+      width: var(--logical-w);
+      height: var(--logical-h);
       display: block;
       touch-action: none;
+      image-rendering: auto;
     }
 
     /* 各画面は完全に独立 */
@@ -96,32 +120,32 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
     #screen-title {
       z-index: 10;
       justify-content: space-between;
-      padding: 62px 30px 82px;
+      padding: 139px 67px 184px;
       background: radial-gradient(circle at 50% 35%, rgba(18, 56, 112, 0.25), rgba(2, 6, 18, 0.55) 70%);
     }
 
     .title-top-actions {
       display: flex;
       justify-content: flex-end;
-      gap: 14px;
+      gap: 31px;
     }
 
     .title-hero {
       text-align: center;
-      margin-top: 10px;
+      margin-top: 22px;
     }
 
     .title-sub {
-      font-size: 19px;
+      font-size: 43px;
       letter-spacing: 0.24em;
       color: #6ce5ff;
-      text-shadow: 0 0 12px rgba(0, 220, 255, 0.75);
-      margin-bottom: 9px;
+      text-shadow: 0 0 20px rgba(0, 220, 255, 0.75);
+      margin-bottom: 20px;
       font-weight: 700;
     }
 
     .title-main {
-      font-size: 55px;
+      font-size: 124px;
       font-weight: 900;
       line-height: 1.02;
       letter-spacing: 0.04em;
@@ -129,25 +153,25 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
       background: linear-gradient(180deg, #ffffff 0%, #99e9ff 52%, #2b8dff 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 0 18px rgba(0, 170, 255, 0.6));
+      filter: drop-shadow(0 0 32px rgba(0, 170, 255, 0.6));
     }
 
     .title-best {
-      margin-top: 16px;
-      font-size: 24px;
+      margin-top: 36px;
+      font-size: 54px;
       font-weight: 800;
       letter-spacing: 0.1em;
       color: #ffd97d;
       font-variant-numeric: tabular-nums;
-      text-shadow: 0 0 10px rgba(255, 200, 70, 0.45);
+      text-shadow: 0 0 18px rgba(255, 200, 70, 0.45);
     }
 
     .title-menu {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 19px;
-      margin-bottom: 24px;
+      gap: 43px;
+      margin-bottom: 54px;
     }
 
     /* ---------- HUD（プレイ中のみ独立表示） ---------- */
@@ -155,59 +179,59 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
       z-index: 8;
       pointer-events: none;
       justify-content: space-between;
-      padding: 23px 17px 40px;
+      padding: 52px 38px 90px;
     }
 
     .hud-top-wrap {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 18px;
     }
 
     .hud-top {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      gap: 9px;
+      gap: 20px;
     }
 
     .hud-stats {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 9px;
       font-variant-numeric: tabular-nums;
-      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
+      text-shadow: 0 4px 12px rgba(0, 0, 0, 0.95);
     }
 
     .hud-row {
       display: flex;
       align-items: baseline;
-      gap: 7px;
+      gap: 16px;
     }
 
     .hud-label {
-      font-size: 14px;
+      font-size: 32px;
       letter-spacing: 0.08em;
       color: #79d8ff;
-      min-width: 74px;
+      min-width: 166px;
       font-weight: 700;
     }
 
     .hud-val {
-      font-size: 21px;
+      font-size: 47px;
       font-weight: 900;
       color: #ffffff;
-      min-width: 96px;
+      min-width: 216px;
     }
 
     .hud-stage-badge {
-      font-size: 17px;
+      font-size: 38px;
       font-weight: 900;
       letter-spacing: 0.06em;
       color: #ffe08a;
       background: rgba(6, 16, 38, 0.82);
-      border: 1.5px solid rgba(100, 210, 255, 0.55);
-      padding: 7px 14px;
+      border: 3px solid rgba(100, 210, 255, 0.55);
+      padding: 16px 31px;
       border-radius: 999px;
       text-align: center;
       white-space: nowrap;
@@ -215,7 +239,7 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
 
     .hud-right-btns {
       display: flex;
-      gap: 9px;
+      gap: 20px;
       pointer-events: auto;
     }
 
@@ -228,20 +252,20 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
     .hud-lives-box {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 14px;
       background: rgba(4, 14, 34, 0.82);
-      border: 1.5px solid rgba(90, 200, 255, 0.55);
-      padding: 7px 14px;
-      border-radius: 12px;
+      border: 3px solid rgba(90, 200, 255, 0.55);
+      padding: 16px 31px;
+      border-radius: 27px;
       font-variant-numeric: tabular-nums;
-      font-size: 17px;
+      font-size: 38px;
       font-weight: 900;
-      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
     }
 
     .hud-boss-bar {
       width: 100%;
-      margin-top: 2px;
+      margin-top: 5px;
       display: none;
     }
 
@@ -250,19 +274,19 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
     }
 
     .hud-boss-label {
-      font-size: 15px;
+      font-size: 34px;
       font-weight: 800;
       letter-spacing: 0.14em;
       color: #ff9eb5;
-      margin-bottom: 4px;
-      text-shadow: 0 1px 4px #000;
+      margin-bottom: 9px;
+      text-shadow: 0 2px 8px #000;
     }
 
     .hud-boss-track {
       width: 100%;
-      height: 12px;
+      height: 27px;
       background: rgba(0, 0, 0, 0.7);
-      border: 1.5px solid rgba(255, 110, 145, 0.75);
+      border: 3px solid rgba(255, 110, 145, 0.75);
       border-radius: 999px;
       overflow: hidden;
     }
@@ -274,12 +298,11 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
       transition: width 0.08s linear;
     }
 
-    /* スティック中心(156px)とボムボタン中心(116px)を同じ高さに揃える */
     .hud-bottom {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 11px;
+      gap: 25px;
     }
 
     .hud-left-controls {
@@ -289,24 +312,23 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
       pointer-events: none;
     }
 
-    /* スマホ用バーチャルスティック（画面左下・位置は維持） */
     .virtual-stick {
       position: relative;
-      width: 156px;
-      height: 156px;
+      width: 351px;
+      height: 351px;
       border-radius: 50%;
       background: radial-gradient(circle, rgba(16, 48, 92, 0.55) 0%, rgba(5, 18, 42, 0.82) 72%, rgba(80, 210, 255, 0.35) 100%);
-      border: 2px solid rgba(110, 220, 255, 0.75);
-      box-shadow: 0 0 22px rgba(0, 180, 255, 0.28), inset 0 0 18px rgba(0, 0, 0, 0.55);
+      border: 4.5px solid rgba(110, 220, 255, 0.75);
+      box-shadow: 0 0 48px rgba(0, 180, 255, 0.28), inset 0 0 40px rgba(0, 0, 0, 0.55);
       pointer-events: auto;
       touch-action: none;
     }
 
     .virtual-stick-ring {
       position: absolute;
-      inset: 22px;
+      inset: 50px;
       border-radius: 50%;
-      border: 1px dashed rgba(155, 232, 255, 0.35);
+      border: 2.25px dashed rgba(155, 232, 255, 0.35);
       pointer-events: none;
     }
 
@@ -314,93 +336,93 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
       position: absolute;
       left: 50%;
       top: 50%;
-      width: 64px;
-      height: 64px;
-      margin-left: -32px;
-      margin-top: -32px;
+      width: 144px;
+      height: 144px;
+      margin-left: -72px;
+      margin-top: -72px;
       border-radius: 50%;
       background: radial-gradient(circle at 35% 30%, #d8f8ff 0%, #43c6ff 55%, #1269df 100%);
-      border: 2px solid #ffffff;
-      box-shadow: 0 4px 14px rgba(0, 160, 255, 0.65);
-      transform: translate(0px, 0px);
+      border: 4.5px solid #ffffff;
+      box-shadow: 0 9px 30px rgba(0, 160, 255, 0.65);
+      transform: translate3d(0px, 0px, 0px);
       pointer-events: none;
+      will-change: transform;
     }
 
-    /* ボムボタン：スティック(156px)より一回り小さい円形 */
     .btn-bomb {
       pointer-events: auto;
-      width: 116px;
-      height: 116px;
+      width: 261px;
+      height: 261px;
       padding: 0;
-      font-size: 22px;
+      font-size: 50px;
       font-weight: 900;
       letter-spacing: 0.06em;
       color: #fff;
       background: radial-gradient(circle at 35% 30%, #ff8c52 0%, #e62655 72%, #9e1237 100%);
-      border: 2.5px solid #ffd2a6;
+      border: 5.5px solid #ffd2a6;
       border-radius: 50%;
-      box-shadow: 0 0 20px rgba(255, 80, 60, 0.62);
+      box-shadow: 0 0 45px rgba(255, 80, 60, 0.62);
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      flex: 0 0 116px;
+      flex: 0 0 261px;
     }
 
     .btn-bomb:active { transform: scale(0.95); }
     .btn-bomb:disabled { opacity: 0.35; box-shadow: none; }
 
-    /* ---------- ステージクリア / ゲームオーバー / オールクリア ---------- */
+    /* ---------- リザルト画面 ---------- */
     #screen-stage-clear,
     #screen-gameover,
     #screen-allclear {
       z-index: 12;
       justify-content: center;
       align-items: center;
-      padding: 32px 28px;
+      padding: 72px 63px;
       background: rgba(3, 8, 22, 0.82);
     }
 
     .result-card {
       width: 100%;
-      padding: 34px 24px 32px;
+      padding: 76px 54px 72px;
       background: linear-gradient(180deg, rgba(14, 30, 62, 0.97), rgba(6, 14, 32, 0.99));
-      border: 2px solid rgba(90, 210, 255, 0.7);
-      border-radius: 19px;
+      border: 4.5px solid rgba(90, 210, 255, 0.7);
+      border-radius: 43px;
       text-align: center;
-      box-shadow: 0 0 36px rgba(0, 170, 255, 0.3);
+      box-shadow: 0 0 80px rgba(0, 170, 255, 0.3);
       display: flex;
       flex-direction: column;
       align-items: stretch;
     }
 
     .result-title {
-      font-size: 36px;
+      font-size: 81px;
       font-weight: 900;
       letter-spacing: 0.06em;
       line-height: 1.2;
-      margin: 0 0 18px;
+      margin: 0 0 40px;
       text-align: center;
     }
 
-    .result-title.clear { color: #6ef7ff; text-shadow: 0 0 14px rgba(0, 235, 255, 0.65); }
-    .result-title.over  { color: #ff6e88; text-shadow: 0 0 14px rgba(255, 60, 100, 0.65); margin-bottom: 24px; }
-    .result-title.all   { color: #ffe066; text-shadow: 0 0 16px rgba(255, 215, 60, 0.7); }
+    .result-title.clear { color: #6ef7ff; text-shadow: 0 0 32px rgba(0, 235, 255, 0.65); }
+    .result-title.over  { color: #ff6e88; text-shadow: 0 0 32px rgba(255, 60, 100, 0.65); margin-bottom: 54px; }
+    .result-title.all   { color: #ffe066; text-shadow: 0 0 36px rgba(255, 215, 60, 0.7); }
 
     .result-praise {
-      font-size: 19px;
+      font-size: 43px;
       font-weight: 800;
       color: #ffe89e;
-      margin: 0 0 22px;
+      margin: 0 0 50px;
       line-height: 1.5;
     }
 
     .result-metrics {
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      margin-bottom: 26px;
-      font-size: 20px;
+      gap: 22px;
+      margin-bottom: 58px;
+      font-size: 45px;
       font-variant-numeric: tabular-nums;
     }
 
@@ -408,31 +430,31 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 11px 15px;
+      padding: 25px 34px;
       background: rgba(255, 255, 255, 0.07);
-      border-radius: 9px;
+      border-radius: 20px;
       font-weight: 700;
     }
 
     .result-actions {
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 31px;
       align-items: center;
     }
 
     /* ---------- 共通ボタン ---------- */
     .btn-primary {
       width: 96%;
-      min-height: 67px;
-      font-size: 25px;
+      min-height: 151px;
+      font-size: 56px;
       font-weight: 900;
       letter-spacing: 0.08em;
       color: #031224;
       background: linear-gradient(180deg, #a8f4ff 0%, #37c6ff 55%, #1683ff 100%);
-      border: 2px solid #d9fbff;
-      border-radius: 14px;
-      box-shadow: 0 0 22px rgba(30, 185, 255, 0.55);
+      border: 4.5px solid #d9fbff;
+      border-radius: 32px;
+      box-shadow: 0 0 50px rgba(30, 185, 255, 0.55);
       cursor: pointer;
     }
 
@@ -440,14 +462,14 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
 
     .btn-secondary {
       width: 96%;
-      min-height: 62px;
-      font-size: 22px;
+      min-height: 140px;
+      font-size: 50px;
       font-weight: 800;
       letter-spacing: 0.06em;
       color: #e6f4ff;
       background: rgba(16, 36, 72, 0.94);
-      border: 1.5px solid rgba(110, 200, 255, 0.65);
-      border-radius: 14px;
+      border: 3.4px solid rgba(110, 200, 255, 0.65);
+      border-radius: 32px;
       cursor: pointer;
     }
 
@@ -455,26 +477,26 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
 
     .btn-danger {
       width: 100%;
-      min-height: 60px;
-      font-size: 20px;
+      min-height: 135px;
+      font-size: 45px;
       font-weight: 900;
       color: #fff;
       background: linear-gradient(180deg, #ff4d6d, #c9184a);
-      border: 1.5px solid #ffb3c1;
-      border-radius: 14px;
+      border: 3.4px solid #ffb3c1;
+      border-radius: 32px;
       cursor: pointer;
     }
 
     .btn-icon {
-      min-width: 60px;
-      height: 54px;
-      padding: 0 14px;
-      font-size: 19px;
+      min-width: 135px;
+      height: 122px;
+      padding: 0 31px;
+      font-size: 43px;
       font-weight: 900;
       color: #dff5ff;
       background: rgba(8, 22, 48, 0.9);
-      border: 1.5px solid rgba(100, 205, 255, 0.65);
-      border-radius: 13px;
+      border: 3.4px solid rgba(100, 205, 255, 0.65);
+      border-radius: 29px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -491,7 +513,7 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      padding: 45px;
       background: rgba(0, 4, 14, 0.85);
     }
 
@@ -506,13 +528,13 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
     .dialog-panel {
       position: relative;
       width: 100%;
-      max-height: 880px;
+      max-height: 1980px;
       display: flex;
       flex-direction: column;
       background: linear-gradient(180deg, #0d1f3e 0%, #071226 100%);
-      border: 2px solid rgba(100, 210, 255, 0.72);
-      border-radius: 19px;
-      box-shadow: 0 12px 42px rgba(0, 0, 0, 0.9);
+      border: 4.5px solid rgba(100, 210, 255, 0.72);
+      border-radius: 43px;
+      box-shadow: 0 27px 94px rgba(0, 0, 0, 0.9);
       overflow: hidden;
     }
 
@@ -522,15 +544,15 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      min-height: 76px;
-      padding: 12px 14px 12px 20px;
-      border-bottom: 1.5px solid rgba(100, 200, 255, 0.35);
+      gap: 27px;
+      min-height: 171px;
+      padding: 27px 31px 27px 45px;
+      border-bottom: 3.4px solid rgba(100, 200, 255, 0.35);
       background: rgba(6, 18, 40, 0.96);
     }
 
     .dialog-title {
-      font-size: 22px;
+      font-size: 50px;
       font-weight: 900;
       letter-spacing: 0.04em;
       color: #a8ebff;
@@ -541,12 +563,12 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
     }
 
     .dialog-close-btn {
-      flex: 0 0 56px;
-      width: 56px;
-      height: 56px;
+      flex: 0 0 126px;
+      width: 126px;
+      height: 126px;
       padding: 0;
-      border: 2px solid rgba(145, 224, 255, 0.9);
-      border-radius: 14px;
+      border: 4.5px solid rgba(145, 224, 255, 0.9);
+      border-radius: 32px;
       background: rgba(24, 56, 104, 0.96);
       display: inline-flex;
       align-items: center;
@@ -559,13 +581,12 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
     }
 
     .close-canvas {
-      width: 52px;
-      height: 52px;
+      width: 117px;
+      height: 117px;
       display: block;
       pointer-events: none;
     }
 
-    /* 自作スクロールバー付きコンテンツエリア */
     .custom-scroll-container {
       position: relative;
       flex: 1 1 auto;
@@ -577,7 +598,7 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
     .custom-scroll-viewport {
       flex: 1 1 auto;
       overflow: hidden;
-      padding: 19px 17px;
+      padding: 43px 38px;
       touch-action: none;
     }
 
@@ -586,12 +607,12 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
     }
 
     .custom-scrollbar-track {
-      flex: 0 0 26px;
-      width: 26px;
-      margin: 8px 8px 8px 0;
-      border-radius: 13px;
+      flex: 0 0 58px;
+      width: 58px;
+      margin: 18px 18px 18px 0;
+      border-radius: 29px;
       background: rgba(255, 255, 255, 0.14);
-      border: 1.5px solid rgba(110, 200, 255, 0.35);
+      border: 3.4px solid rgba(110, 200, 255, 0.35);
       position: relative;
       cursor: pointer;
       display: none;
@@ -603,36 +624,36 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
 
     .custom-scrollbar-thumb {
       position: absolute;
-      left: 2px;
-      right: 2px;
+      left: 5px;
+      right: 5px;
       top: 0;
-      height: 56px;
-      border-radius: 10px;
+      height: 126px;
+      border-radius: 22px;
       background: linear-gradient(180deg, #7be6ff, #2798ff);
-      border: 1.5px solid #d9f8ff;
+      border: 3.4px solid #d9f8ff;
       cursor: grab;
     }
 
     .setting-group {
-      margin-bottom: 20px;
-      padding: 16px 17px;
+      margin-bottom: 45px;
+      padding: 36px 38px;
       background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(100, 190, 255, 0.28);
-      border-radius: 14px;
+      border: 2.25px solid rgba(100, 190, 255, 0.28);
+      border-radius: 32px;
     }
 
     .setting-label-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 9px;
-      font-size: 20px;
+      margin-bottom: 20px;
+      font-size: 45px;
       font-weight: 800;
     }
 
     .setting-range {
       width: 100%;
-      height: 38px;
+      height: 85px;
       accent-color: #35ccff;
       cursor: pointer;
     }
@@ -641,39 +662,39 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 20px;
+      font-size: 45px;
       font-weight: 800;
     }
 
     .setting-toggle {
-      width: 36px;
-      height: 36px;
+      width: 81px;
+      height: 81px;
       accent-color: #35ccff;
       cursor: pointer;
     }
 
     .help-section {
-      margin-bottom: 20px;
-      font-size: 19px;
+      margin-bottom: 45px;
+      font-size: 43px;
       line-height: 1.6;
     }
 
     .help-section h3 {
-      font-size: 21px;
+      font-size: 47px;
       color: #6ce5ff;
-      margin: 0 0 7px;
-      border-left: 4px solid #35ccff;
-      padding-left: 10px;
+      margin: 0 0 16px;
+      border-left: 9px solid #35ccff;
+      padding-left: 22px;
     }
 
     .help-section p {
-      margin: 5px 0;
+      margin: 11px 0;
       color: #dcecff;
     }
 
     .confirm-body {
-      padding: 32px 22px;
-      font-size: 20px;
+      padding: 72px 50px;
+      font-size: 45px;
       line-height: 1.65;
       text-align: center;
       color: #eef6ff;
@@ -681,16 +702,16 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
 
     .confirm-actions {
       display: flex;
-      gap: 14px;
-      padding: 0 19px 24px;
+      gap: 31px;
+      padding: 0 43px 54px;
     }
   </style>
-<link rel="modulepreload" href="./open1-834b73cbcf545932.js" crossorigin="anonymous" integrity="sha384-yqfYjWfyP+bOe8iHFfi4sUloDjozgLmcwCzt4Mo8s4CTQEsFOVzWbdIegsgTRlbj"><link rel="preload" href="./open1-95633ac31efaac29_bg.wasm" crossorigin="anonymous" integrity="sha384-nj/xww7k46amX2IvSPD+VLZj+eJMUnPwgYhnCg0c0GjTqyctedHQtKj+oz0TDCqs" as="fetch" type="application/wasm"></head>
+<link rel="modulepreload" href="./open1-81256dffea08aed1.js" crossorigin="anonymous" integrity="sha384-XK2MEfjWl/eF17PlcEh6DvCH0OQmqyhpr0F+l/Cxc2BQFCSqhOqufHns6h3ybw5U"><link rel="preload" href="./open1-93fb381fa95bc133_bg.wasm" crossorigin="anonymous" integrity="sha384-d2CYje+7RKE1MF5Rofc3vqFqYoJibM2r7f2TMe83Ws62UxX7Ly4ronRgtCRpJRyS" as="fetch" type="application/wasm"></head>
 <body>
   <div id="app-root">
     <div id="viewport">
       <canvas id="game-canvas"></canvas>
-
+      <!-- 画面要素は元の構造を維持 -->
       <!-- タイトル画面 -->
       <div id="screen-title" class="screen active">
         <div class="title-top-actions">
@@ -737,7 +758,7 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
             <div class="hud-lives-box">
               <span>残機</span>
               <span id="hud-lives">3</span>
-              <span style="margin-left:10px;color:#ffd27d;">ボム</span>
+              <span style="margin-left:22px;color:#ffd27d;">ボム</span>
               <span id="hud-bombs">2</span>
             </div>
           </div>
@@ -849,7 +870,7 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
                   <div class="setting-label-row">
                     <span>セーブデータ管理</span>
                   </div>
-                  <p style="font-size:18px;color:#b8d5f5;margin:0 0 14px;line-height:1.5;">
+                  <p style="font-size:40px;color:#b8d5f5;margin:0 0 31px;line-height:1.5;">
                     進行状況と設定は自動で保存されます。初期化するとすべてのデータが削除されます。
                   </p>
                   <button id="btn-open-delete-confirm" class="btn-danger" type="button">セーブデータを削除する</button>
@@ -925,7 +946,6 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
           </div>
         </div>
       </div>
-
     </div>
   </div>
 </body>
