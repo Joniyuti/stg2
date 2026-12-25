@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>STRATOS VANGUARD - 2D Vertical STG</title>
+  
+<script type="module">
+import init, * as bindings from './open1-3b61e2846673667f.js';
+
+window.wasmBindings = bindings;
+
+let wasm;
+try {
+
+    wasm = await init({ module_or_path: './open1-0ac93f1b39fbd5e7_bg.wasm' });
+} catch (error) {
+    dispatchEvent(new CustomEvent("TrunkApplicationStartupFailed", {detail: {error}}));
+    throw error;
+}
+
+
+dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
+
+</script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000000;
+      color: #f0f6ff;
+      font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+    }
+
+    /* 9:16 固定レターボックス・ルートコンテナ */
+    #app-root {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000000;
+    }
+
+    #viewport {
+      position: relative;
+      width: min(100vw, calc(100vh * 9 / 16));
+      height: min(100vh, calc(100vw * 16 / 9));
+      aspect-ratio: 9 / 16;
+      container-type: size;
+      background: #040814;
+      overflow: hidden;
+      box-shadow: 0 0 40px rgba(0, 180, 255, 0.16);
+      font-size: clamp(20px, 4.4cqw, 28px);
+    }
+
+    #game-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    /* 各画面は完全に独立 */
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      pointer-events: none;
+    }
+
+    .screen.active {
+      display: flex;
+      pointer-events: auto;
+    }
+
+    /* ---------- タイトル画面 ---------- */
+    #screen-title {
+      z-index: 10;
+      justify-content: space-between;
+      padding: 5.5% 5% 7.5%;
+      background: radial-gradient(circle at 50% 35%, rgba(18, 56, 112, 0.25), rgba(2, 6, 18, 0.58) 72%);
+    }
+
+    .title-top-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.7em;
+    }
+
+    .title-hero {
+      text-align: center;
+      margin-top: 1%;
+    }
+
+    .title-sub {
+      font-size: 1.12em;
+      letter-spacing: 0.2em;
+      color: #6ce5ff;
+      text-shadow: 0 0 12px rgba(0, 220, 255, 0.75);
+      margin-bottom: 0.45em;
+      font-weight: 800;
+    }
+
+    .title-main {
+      font-size: 3.15em;
+      font-weight: 900;
+      line-height: 1.02;
+      letter-spacing: 0.04em;
+      margin: 0;
+      background: linear-gradient(180deg, #ffffff 0%, #99e9ff 52%, #2b8dff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 18px rgba(0, 170, 255, 0.6));
+    }
+
+    .title-best {
+      margin-top: 0.75em;
+      font-size: 1.42em;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: #ffd97d;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 10px rgba(255, 200, 70, 0.45);
+    }
+
+    .title-menu {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.9em;
+      margin-bottom: 2%;
+    }
+
+    /* ---------- HUD（プレイ中のみ独立表示） ---------- */
+    #screen-playing {
+      z-index: 8;
+      pointer-events: none;
+      justify-content: space-between;
+      padding: 2.2% 3.5% 0;
+    }
+
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.45em;
+    }
+
+    .hud-stats {
+      display: flex;
+      flex-direction: column;
+      gap: 0.22em;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
+    }
+
+    .hud-row {
+      display: flex;
+      align-items: baseline;
+      gap: 0.35em;
+    }
+
+    .hud-label {
+      font-size: 0.78em;
+      letter-spacing: 0.06em;
+      color: #79d8ff;
+      min-width: 3.6em;
+      font-weight: 800;
+    }
+
+    .hud-val {
+      font-size: 1.12em;
+      font-weight: 900;
+      color: #ffffff;
+      min-width: 4.4em;
+    }
+
+    .hud-top-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.35em;
+    }
+
+    .hud-stage-badge {
+      font-size: 0.88em;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      color: #ffe08a;
+      background: rgba(6, 16, 38, 0.85);
+      border: 1.5px solid rgba(100, 210, 255, 0.6);
+      padding: 0.3em 0.7em;
+      border-radius: 999px;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .hud-lives-box {
+      display: flex;
+      align-items: center;
+      gap: 0.32em;
+      background: rgba(4, 14, 34, 0.88);
+      border: 1.5px solid rgba(90, 200, 255, 0.6);
+      padding: 0.34em 0.72em;
+      border-radius: 0.65em;
+      font-variant-numeric: tabular-nums;
+      font-size: 0.88em;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .hud-right-btns {
+      display: flex;
+      gap: 0.5em;
+      pointer-events: auto;
+    }
+
+    .hud-boss-bar {
+      width: 100%;
+      margin-top: 0.5em;
+      display: none;
+    }
+
+    .hud-boss-bar.visible {
+      display: block;
+    }
+
+    .hud-boss-label {
+      font-size: 0.82em;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      color: #ff9eb5;
+      margin-bottom: 0.25em;
+      text-shadow: 0 1px 4px #000;
+    }
+
+    .hud-boss-track {
+      width: 100%;
+      height: 0.65em;
+      background: rgba(0, 0, 0, 0.75);
+      border: 1.5px solid rgba(255, 110, 145, 0.8);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .hud-boss-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #ff3366, #ffaa33);
+      transition: width 0.08s linear;
+    }
+
+    /* 下部コントロール領域：スティック左・ボム右・中心高さ一致・画面端余白確保 */
+    .hud-bottom {
+      position: relative;
+      width: 100%;
+      height: 29%;
+      padding: 0 4.5% 3.2%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    /* スマホ用バーチャルスティック（左配置・少し下げた基準） */
+    .virtual-stick {
+      position: relative;
+      z-index: 15;
+      flex: 0 0 auto;
+      width: 44%;
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(16, 48, 92, 0.6) 0%, rgba(5, 18, 42, 0.86) 72%, rgba(80, 210, 255, 0.44) 100%);
+      border: 2.5px solid rgba(110, 220, 255, 0.85);
+      box-shadow: 0 0 26px rgba(0, 180, 255, 0.36), inset 0 0 22px rgba(0, 0, 0, 0.62);
+      pointer-events: auto;
+      touch-action: none;
+    }
+
+    .virtual-stick-ring {
+      position: absolute;
+      inset: 14%;
+      border-radius: 50%;
+      border: 1.5px dashed rgba(155, 232, 255, 0.4);
+      pointer-events: none;
+    }
+
+    .virtual-stick-knob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 41%;
+      height: 41%;
+      margin-left: -20.5%;
+      margin-top: -20.5%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #d8f8ff 0%, #43c6ff 55%, #1269df 100%);
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 4px 16px rgba(0, 160, 255, 0.72);
+      transform: translate(0px, 0px);
+      pointer-events: none;
+    }
+
+    /* ボムボタン：右配置・スティックより少し小さい正円・中心高さ一致 */
+    .btn-bomb {
+      position: relative;
+      z-index: 12;
+      flex: 0 0 auto;
+      width: 34%;
+      aspect-ratio: 1 / 1;
+      padding: 0.35em;
+      font-size: 0.96em;
+      font-weight: 900;
+      line-height: 1.15;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+      background: radial-gradient(circle at 35% 30%, #ff8b52 0%, #e62655 72%, #991038 100%);
+      border: 2.5px solid #ffd8b5;
+      border-radius: 50%;
+      box-shadow: 0 0 22px rgba(255, 80, 60, 0.65), inset 0 0 14px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+      pointer-events: auto;
+      touch-action: manipulation;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .btn-bomb:active { transform: scale(0.94); }
+    .btn-bomb:disabled { opacity: 0.35; box-shadow: none; }
+
+    /* ---------- ステージクリア / ゲームオーバー / オールクリア ---------- */
+    #screen-stage-clear,
+    #screen-gameover,
+    #screen-allclear {
+      z-index: 12;
+      justify-content: center;
+      align-items: center;
+      padding: 5.5%;
+      background: rgba(3, 8, 22, 0.84);
+      backdrop-filter: blur(4px);
+    }
+
+    .result-card {
+      width: 100%;
+      padding: 1.45em 1.15em;
+      background: linear-gradient(180deg, rgba(14, 30, 62, 0.97), rgba(6, 14, 32, 0.99));
+      border: 2px solid rgba(90, 210, 255, 0.72);
+      border-radius: 0.95em;
+      text-align: center;
+      box-shadow: 0 0 36px rgba(0, 170, 255, 0.32);
+    }
+
+    .result-title {
+      font-size: 1.85em;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      margin: 0 0 0.35em;
+    }
+
+    .result-title.clear { color: #6ef7ff; text-shadow: 0 0 14px rgba(0, 235, 255, 0.65); }
+    .result-title.over  { color: #ff6e88; text-shadow: 0 0 14px rgba(255, 60, 100, 0.65); }
+    .result-title.all   { color: #ffe066; text-shadow: 0 0 16px rgba(255, 215, 60, 0.7); }
+
+    .result-praise {
+      font-size: 1.08em;
+      font-weight: 800;
+      color: #ffe89e;
+      margin: 0 0 0.95em;
+      line-height: 1.45;
+    }
+
+    .result-metrics {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55em;
+      margin-bottom: 1.2em;
+      font-size: 1.08em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .result-metric-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.52em 0.75em;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 0.45em;
+      font-weight: 800;
+    }
+
+    .result-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 0.8em;
+      align-items: center;
+    }
+
+    /* ---------- 共通ボタン ---------- */
+    .btn-primary {
+      width: 96%;
+      min-height: 3.4em;
+      font-size: 1.38em;
+      font-weight: 900;
+      letter-spacing: 0.07em;
+      color: #031224;
+      background: linear-gradient(180deg, #a8f4ff 0%, #37c6ff 55%, #1683ff 100%);
+      border: 2px solid #d9fbff;
+      border-radius: 0.72em;
+      box-shadow: 0 0 22px rgba(30, 185, 255, 0.55);
+      cursor: pointer;
+    }
+
+    .btn-primary:active { transform: scale(0.97); }
+
+    .btn-secondary {
+      width: 96%;
+      min-height: 3.1em;
+      font-size: 1.18em;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: #e6f4ff;
+      background: rgba(16, 36, 72, 0.94);
+      border: 1.5px solid rgba(110, 200, 255, 0.65);
+      border-radius: 0.72em;
+      cursor: pointer;
+    }
+
+    .btn-secondary:active { transform: scale(0.97); }
+
+    .btn-danger {
+      width: 100%;
+      min-height: 3.1em;
+      font-size: 1.08em;
+      font-weight: 900;
+      color: #fff;
+      background: linear-gradient(180deg, #ff4d6d, #c9184a);
+      border: 1.5px solid #ffb3c1;
+      border-radius: 0.68em;
+      cursor: pointer;
+    }
+
+    /* ヘルプ／設定ボタン：スマホで確実に押しやすいサイズ */
+    .btn-icon {
+      min-width: 3.5em;
+      height: 3.0em;
+      padding: 0 0.78em;
+      font-size: 1.06em;
+      font-weight: 900;
+      color: #dff5ff;
+      background: rgba(8, 22, 48, 0.92);
+      border: 2px solid rgba(110, 215, 255, 0.75);
+      border-radius: 0.68em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    .btn-icon:active { transform: scale(0.95); }
+
+    /* ---------- ダイアログ共通 ---------- */
+    .dialog-backdrop {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 4%;
+      background: rgba(0, 4, 14, 0.86);
+      backdrop-filter: blur(4px);
+    }
+
+    .dialog-backdrop.active {
+      display: flex;
+    }
+
+    #dialog-settings { z-index: 30; }
+    #dialog-help     { z-index: 30; }
+    #dialog-confirm-delete { z-index: 50; }
+
+    .dialog-panel {
+      position: relative;
+      width: 100%;
+      max-height: 90%;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, #0d1f3e 0%, #071226 100%);
+      border: 2px solid rgba(100, 210, 255, 0.75);
+      border-radius: 0.95em;
+      box-shadow: 0 12px 42px rgba(0, 0, 0, 0.92);
+      overflow: hidden;
+    }
+
+    .dialog-header {
+      position: relative;
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65em;
+      padding: 0.65em 0.7em 0.65em 1.0em;
+      border-bottom: 1.5px solid rgba(100, 200, 255, 0.4);
+      background: rgba(6, 18, 40, 0.98);
+    }
+
+    .dialog-title {
+      font-size: 1.24em;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      color: #a8ebff;
+      margin: 0;
+      line-height: 1.25;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    /* 閉じるボタン：視認性・操作性重視の大型サイズ */
+    .dialog-close-btn {
+      flex: 0 0 auto;
+      width: 2.95em;
+      height: 2.95em;
+      padding: 0;
+      border: 2.5px solid rgba(165, 232, 255, 0.96);
+      border-radius: 0.65em;
+      background: rgba(28, 66, 122, 0.98);
+      box-shadow: 0 0 14px rgba(56, 198, 255, 0.35);
+      display: block;
+      cursor: pointer;
+    }
+
+    .dialog-close-btn:active {
+      transform: scale(0.95);
+    }
+
+    .close-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+
+    /* 自作スクロールバー付きコンテンツエリア */
+    .custom-scroll-container {
+      position: relative;
+      flex: 1 1 auto;
+      display: flex;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .custom-scroll-viewport {
+      flex: 1 1 auto;
+      overflow: hidden;
+      padding: 0.9em 0.85em;
+      touch-action: none;
+    }
+
+    .custom-scroll-content {
+      will-change: transform;
+    }
+
+    .custom-scrollbar-track {
+      flex: 0 0 26px;
+      width: 26px;
+      margin: 8px 8px 8px 0;
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1.5px solid rgba(110, 200, 255, 0.38);
+      position: relative;
+      cursor: pointer;
+      display: none;
+    }
+
+    .custom-scrollbar-track.visible {
+      display: block;
+    }
+
+    .custom-scrollbar-thumb {
+      position: absolute;
+      left: 2px;
+      right: 2px;
+      top: 0;
+      height: 54px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #7be6ff, #2798ff);
+      border: 1.5px solid #d9f8ff;
+      cursor: grab;
+    }
+
+    .setting-group {
+      margin-bottom: 0.95em;
+      padding: 0.8em 0.85em;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(100, 190, 255, 0.3);
+      border-radius: 0.68em;
+    }
+
+    .setting-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.45em;
+      font-size: 1.08em;
+      font-weight: 800;
+    }
+
+    .setting-range {
+      width: 100%;
+      height: 2.0em;
+      accent-color: #35ccff;
+      cursor: pointer;
+    }
+
+    .setting-toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 1.1em;
+      font-weight: 800;
+    }
+
+    /* ミュートチェックボックス：タップしやすい大型化 */
+    .setting-toggle {
+      width: 2.2em;
+      height: 2.2em;
+      flex: 0 0 auto;
+      accent-color: #35ccff;
+      cursor: pointer;
+    }
+
+    .help-section {
+      margin-bottom: 0.95em;
+      font-size: 1.02em;
+      line-height: 1.58;
+    }
+
+    .help-section h3 {
+      font-size: 1.08em;
+      color: #6ce5ff;
+      margin: 0 0 0.32em;
+      border-left: 4px solid #35ccff;
+      padding-left: 0.55em;
+    }
+
+    .help-section p {
+      margin: 0.22em 0;
+      color: #dcecff;
+    }
+
+    .confirm-body {
+      padding: 1.15em 1.05em;
+      font-size: 1.08em;
+      line-height: 1.62;
+      text-align: center;
+      color: #eef6ff;
+    }
+
+    .confirm-actions {
+      display: flex;
+      gap: 0.75em;
+      padding: 0 0.95em 1.05em;
+    }
+  </style>
+<link rel="modulepreload" href="./open1-3b61e2846673667f.js" crossorigin="anonymous" integrity="sha384-sZtKRv5H80/eQDRhLUleVGCRa83rmoqvpoRCac8D1gmJ7ZifLt0QcHCf0iQyYRjc"><link rel="preload" href="./open1-0ac93f1b39fbd5e7_bg.wasm" crossorigin="anonymous" integrity="sha384-S71lI7L/NQmwNmOUrf1BxfqIOUcxe7DyKLIgjGHZJ7SFuDeFs9ZHUWcVRkjNZ+Jy" as="fetch" type="application/wasm"></head>
+<body>
+  <div id="app-root">
+    <div id="viewport">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- タイトル画面 -->
+      <div id="screen-title" class="screen active">
+        <div class="title-top-actions">
+          <button id="btn-title-help" class="btn-icon" type="button">ヘルプ</button>
+          <button id="btn-title-settings" class="btn-icon" type="button">設定</button>
+        </div>
+
+        <div class="title-hero">
+          <div class="title-sub">HYPER VERTICAL SHOOTER</div>
+          <h1 class="title-main">STRATOS<br />VANGUARD</h1>
+          <div id="title-best-score" class="title-best">BEST: 0</div>
+        </div>
+
+        <div class="title-menu">
+          <button id="btn-new-game" class="btn-primary" type="button">はじめから</button>
+          <button id="btn-continue-game" class="btn-primary" type="button" style="display:none;">つづきから</button>
+        </div>
+      </div>
+
+      <!-- プレイ画面HUD -->
+      <div id="screen-playing" class="screen">
+        <div>
+          <div class="hud-top">
+            <div class="hud-stats">
+              <div class="hud-row">
+                <span class="hud-label">SCORE</span>
+                <span id="hud-score" class="hud-val">0</span>
+              </div>
+              <div class="hud-row">
+                <span class="hud-label">POWER</span>
+                <span id="hud-power" class="hud-val">LV.1</span>
+              </div>
+            </div>
+
+            <div class="hud-top-center">
+              <div id="hud-stage" class="hud-stage-badge">STAGE 1/3</div>
+              <div class="hud-lives-box">
+                <span>機体</span>
+                <span id="hud-lives">3</span>
+                <span style="margin-left:0.45em;color:#ffd27d;">ボム</span>
+                <span id="hud-bombs">2</span>
+              </div>
+            </div>
+
+            <div class="hud-right-btns">
+              <button id="btn-hud-help" class="btn-icon" type="button">?</button>
+              <button id="btn-hud-settings" class="btn-icon" type="button">設定</button>
+            </div>
+          </div>
+
+          <div id="hud-boss-bar" class="hud-boss-bar">
+            <div id="hud-boss-label" class="hud-boss-label">WARNING // BOSS</div>
+            <div class="hud-boss-track">
+              <div id="hud-boss-fill" class="hud-boss-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-bottom">
+          <div id="virtual-stick" class="virtual-stick" aria-label="移動スティック">
+            <div class="virtual-stick-ring"></div>
+            <div id="stick-knob" class="virtual-stick-knob"></div>
+          </div>
+          <button id="btn-bomb" class="btn-bomb" type="button">NOVA<br />BOMB</button>
+        </div>
+      </div>
+
+      <!-- ステージクリア画面 -->
+      <div id="screen-stage-clear" class="screen">
+        <div class="result-card">
+          <h2 class="result-title clear">STAGE CLEAR</h2>
+          <p id="clear-praise" class="result-praise">見事な操縦です！</p>
+          <div class="result-metrics">
+            <div class="result-metric-row"><span>クリアステージ</span><span id="clear-stage-num">1</span></div>
+            <div class="result-metric-row"><span>現在スコア</span><span id="clear-score">0</span></div>
+            <div class="result-metric-row"><span>残機</span><span id="clear-lives">3</span></div>
+          </div>
+          <div class="result-actions">
+            <button id="btn-next-stage" class="btn-primary" type="button">次のステージへ</button>
+            <button id="btn-clear-title" class="btn-secondary" type="button">タイトルへ</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ゲームオーバー画面 -->
+      <div id="screen-gameover" class="screen">
+        <div class="result-card">
+          <h2 class="result-title over">GAME OVER</h2>
+          <div class="result-metrics">
+            <div class="result-metric-row"><span>到達ステージ</span><span id="over-stage-num">1</span></div>
+            <div class="result-metric-row"><span>スコア</span><span id="over-score">0</span></div>
+            <div class="result-metric-row"><span>ハイスコア</span><span id="over-best">0</span></div>
+          </div>
+          <div class="result-actions">
+            <button id="btn-retry-game" class="btn-primary" type="button">やり直す</button>
+            <button id="btn-over-title" class="btn-secondary" type="button">タイトルへ</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- オールクリア画面 -->
+      <div id="screen-allclear" class="screen">
+        <div class="result-card">
+          <h2 class="result-title all">MISSION COMPLETE</h2>
+          <p class="result-praise">全3ステージ制覇！伝説のエースパイロットです！</p>
+          <div class="result-metrics">
+            <div class="result-metric-row"><span>最終スコア</span><span id="all-score">0</span></div>
+            <div class="result-metric-row"><span>ハイスコア</span><span id="all-best">0</span></div>
+          </div>
+          <div class="result-actions">
+            <button id="btn-all-restart" class="btn-primary" type="button">最初から挑戦</button>
+            <button id="btn-all-title" class="btn-secondary" type="button">タイトルへ</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 設定ダイアログ -->
+      <div id="dialog-settings" class="dialog-backdrop">
+        <div class="dialog-panel">
+          <div class="dialog-header">
+            <h2 class="dialog-title">設定</h2>
+            <button id="btn-close-settings" class="dialog-close-btn" type="button" aria-label="閉じる">
+              <canvas class="close-canvas" data-stroke="#e6f7ff"></canvas>
+            </button>
+          </div>
+          <div id="scroll-settings" class="custom-scroll-container">
+            <div class="custom-scroll-viewport">
+              <div class="custom-scroll-content">
+                <div class="setting-group">
+                  <div class="setting-label-row">
+                    <span>BGM 音量</span>
+                    <span id="label-bgm-vol">60%</span>
+                  </div>
+                  <input id="input-bgm-vol" class="setting-range" type="range" min="0" max="100" step="1" value="60" />
+                </div>
+
+                <div class="setting-group">
+                  <div class="setting-label-row">
+                    <span>SE 音量</span>
+                    <span id="label-se-vol">75%</span>
+                  </div>
+                  <input id="input-se-vol" class="setting-range" type="range" min="0" max="100" step="1" value="75" />
+                </div>
+
+                <div class="setting-group">
+                  <div class="setting-toggle-row">
+                    <span>ミュート（消音）</span>
+                    <input id="input-mute" class="setting-toggle" type="checkbox" />
+                  </div>
+                </div>
+
+                <div class="setting-group">
+                  <div class="setting-label-row">
+                    <span>セーブデータ管理</span>
+                  </div>
+                  <p style="font-size:0.96em;color:#b8d5f5;margin:0 0 0.7em;line-height:1.5;">
+                    進行状況と設定は自動で保存されます。初期化するとすべてのデータが削除されます。
+                  </p>
+                  <button id="btn-open-delete-confirm" class="btn-danger" type="button">セーブデータを削除する</button>
+                </div>
+              </div>
+            </div>
+            <div class="custom-scrollbar-track">
+              <div class="custom-scrollbar-thumb"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 削除確認ダイアログ -->
+      <div id="dialog-confirm-delete" class="dialog-backdrop">
+        <div class="dialog-panel">
+          <div class="dialog-header">
+            <h2 class="dialog-title" style="color:#ff99ac;">削除の確認</h2>
+            <button id="btn-close-confirm-delete" class="dialog-close-btn" type="button" aria-label="閉じる">
+              <canvas class="close-canvas" data-stroke="#ffe6ec"></canvas>
+            </button>
+          </div>
+          <div class="confirm-body">
+            設定を含めたすべてのセーブデータを削除して初期状態に戻します。<br />よろしいですか？
+          </div>
+          <div class="confirm-actions">
+            <button id="btn-cancel-delete" class="btn-secondary" type="button" style="width:100%;">キャンセル</button>
+            <button id="btn-confirm-delete" class="btn-danger" type="button" style="width:100%;">削除する</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ヘルプダイアログ -->
+      <div id="dialog-help" class="dialog-backdrop">
+        <div class="dialog-panel">
+          <div class="dialog-header">
+            <h2 class="dialog-title">ヘルプ / 操作方法</h2>
+            <button id="btn-close-help" class="dialog-close-btn" type="button" aria-label="閉じる">
+              <canvas class="close-canvas" data-stroke="#e6f7ff"></canvas>
+            </button>
+          </div>
+          <div id="scroll-help" class="custom-scroll-container">
+            <div class="custom-scroll-viewport">
+              <div class="custom-scroll-content">
+                <div class="help-section">
+                  <h3>PCでの操作</h3>
+                  <p>・移動：矢印キー または WASDキー</p>
+                  <p>・ショット：自動連射</p>
+                  <p>・ボム：Xキー / Spaceキー / 右下ボタン</p>
+                </div>
+                <div class="help-section">
+                  <h3>スマホでの操作</h3>
+                  <p>・移動：画面左下のバーチャルスティック</p>
+                  <p>・ショット：自動連射</p>
+                  <p>・ボム：画面右下の「NOVA BOMB」ボタン</p>
+                </div>
+                <div class="help-section">
+                  <h3>ゲームの流れ（全3ステージ）</h3>
+                  <p>各ステージの最後にボスが出現します。ボスを撃破すると次のステージへ進みます。</p>
+                  <p>・Pアイテム：ショット威力アップ（最大LV.10）</p>
+                  <p>・Bアイテム：ボム +1</p>
+                  <p>・Sアイテム：ボーナススコア</p>
+                </div>
+                <div class="help-section">
+                  <h3>自動セーブについて</h3>
+                  <p>設定の変更やゲームの進行は自動で保存されます。</p>
+                </div>
+              </div>
+            </div>
+            <div class="custom-scrollbar-track">
+              <div class="custom-scrollbar-thumb"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</body>
+</html>
